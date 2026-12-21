@@ -2,18 +2,19 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
+import '../util/posix_libc.dart';
+
 /// Atomically publishes the closed owned temporary [from] under [to] without
 /// replacing any existing name. Returns false on collision; other errors throw.
-/// Android consumes [from] with renameat2(RENAME_NOREPLACE); Linux retains it
-/// with link(2). Callers may remove only their own temporary if it still exists.
-/// Directory flush and final-byte verification remain the caller's obligation.
+/// Android consumes [from] with renameat2(RENAME_NOREPLACE); Linux and iOS
+/// retain it with link(2). Callers may remove only their own temporary if it
+/// still exists. Directory flush and final-byte verification remain the
+/// caller's obligation.
 bool publishExclusive(String from, String to) {
-  if (!Platform.isLinux && !Platform.isAndroid) {
+  if (!posixFilePrimitivesSupported) {
     throw UnsupportedError('Exclusive publish is unsupported on this platform');
   }
-  final libc = DynamicLibrary.open(
-    Platform.isAndroid ? 'libc.so' : 'libc.so.6',
-  );
+  final libc = openPosixLibc();
   final malloc = libc
       .lookupFunction<
         Pointer<Void> Function(IntPtr),
