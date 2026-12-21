@@ -15,7 +15,10 @@ import 'package:alkion/files/private_directory.dart';
 import 'package:alkion/identity/alkion_profile.dart';
 import 'package:alkion/identity/directory_durability.dart';
 import 'package:alkion/main.dart'
-    show checkedAlkionSupportRoot, iosContainerSupportDirectory, openAlkionStore;
+    show
+        checkedAlkionSupportRoot,
+        iosContainerSupportDirectory,
+        openAlkionStore;
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
