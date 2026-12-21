@@ -533,10 +533,24 @@ Future<Directory> checkedAlkionSupportRoot({
   final storage =
       await (verifyIdentity ?? AlkionFlutterIdentity.verifyPlatformIdentity)();
   final supplied = await (supportDirectory ?? getApplicationSupportDirectory)();
-  final support = storage?.checkedSupportDirectory(supplied) ?? supplied;
+  final support =
+      storage?.checkedSupportDirectory(supplied) ??
+      await iosContainerSupportDirectory(supplied);
   return paths.basename(support.path) == AlkionIdentity.applicationId
       ? support
       : Directory(paths.join(support.path, AlkionIdentity.applicationId));
+}
+
+/// iOS reports the app container under /var, a system link to /private/var,
+/// and storage refuses links anywhere in its paths. Only on iOS, and only for
+/// the directory the platform supplied, start from its real path; selected
+/// and stored paths are never resolved. Elsewhere [supplied] is returned as is.
+Future<Directory> iosContainerSupportDirectory(
+  Directory supplied, {
+  @visibleForTesting bool? isIOS,
+}) async {
+  if (!(isIOS ?? Platform.isIOS)) return supplied;
+  return Directory(await supplied.resolveSymbolicLinks());
 }
 
 /// Opens the selected store generation. An interrupted restore keeps every
