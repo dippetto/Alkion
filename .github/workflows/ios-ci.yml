@@ -106,7 +106,10 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot build/ios-smoke/first-launch.png
           xcrun simctl spawn "$DEVICE" log show --last 3m --style compact \
             --predicate 'process == "Runner"' > build/ios-smoke/runner.log || true
-          if ! xcrun simctl spawn "$DEVICE" launchctl list | grep -q "$BUNDLE_ID"; then
+          # Read the whole list first: grep -q stopping early would break the
+          # pipe under pipefail and report a running app as stopped.
+          xcrun simctl spawn "$DEVICE" launchctl list > build/ios-smoke/launchctl.txt
+          if ! grep -qF "$BUNDLE_ID" build/ios-smoke/launchctl.txt; then
             echo "::error::Alkion is not running 60 s after launch"
             tail -n 100 build/ios-smoke/runner.log
             exit 1
