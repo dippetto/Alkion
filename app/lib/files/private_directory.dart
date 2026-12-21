@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../util/posix_libc.dart';
 import 'document_access.dart';
 
 /// Inspect literal components. Selected paths are never canonicalized/adopted.
@@ -22,9 +23,10 @@ void refuseDirectoryLinks(String path) {
 /// mkdir(2) fails on every existing final component, including links and a
 /// directory created by a competing inspection. Nothing inside is opened
 /// until this exclusive claim succeeds. Linux receiving route; Android uses
-/// the same POSIX primitive only after native storage attestation.
+/// the same POSIX primitive only after native storage attestation, and iOS
+/// inside its app container.
 Directory claimPrivateDirectory(String path) {
-  if ((!Platform.isLinux && !Platform.isAndroid) ||
+  if (!posixFilePrimitivesSupported ||
       !p.isAbsolute(path) ||
       p.normalize(path) != path ||
       path.contains('\u0000')) {
@@ -35,9 +37,7 @@ Directory claimPrivateDirectory(String path) {
       FileSystemEntityType.directory) {
     throw const DocumentException('document_output_requires_fresh_directory');
   }
-  final libc = DynamicLibrary.open(
-    Platform.isAndroid ? 'libc.so' : 'libc.so.6',
-  );
+  final libc = openPosixLibc();
   final malloc = libc
       .lookupFunction<
         Pointer<Void> Function(IntPtr),
