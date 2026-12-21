@@ -148,16 +148,14 @@ final class ProfileOwnership {
     // stack, so iOS declares the mode as one; Linux and Android keep their
     // existing fixed-argument call.
     final open = Platform.isIOS
-        ? libc
-              .lookupFunction<
-                Int32 Function(Pointer<Uint8>, Int32, VarArgs<(Int32,)>),
-                int Function(Pointer<Uint8>, int, int)
-              >('open')
-        : libc
-              .lookupFunction<
-                Int32 Function(Pointer<Uint8>, Int32, Int32),
-                int Function(Pointer<Uint8>, int, int)
-              >('open');
+        ? libc.lookupFunction<
+            Int32 Function(Pointer<Uint8>, Int32, VarArgs<(Int32,)>),
+            int Function(Pointer<Uint8>, int, int)
+          >('open')
+        : libc.lookupFunction<
+            Int32 Function(Pointer<Uint8>, Int32, Int32),
+            int Function(Pointer<Uint8>, int, int)
+          >('open');
     final flock = libc
         .lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>(
           'flock',
