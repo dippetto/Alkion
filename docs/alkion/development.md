@@ -229,6 +229,41 @@ T1 author evidence on 2026-10-13; T1 was independently accepted as a bounded tas
 
 Development identity: Android namespace/application ID and Linux application ID `dev.animusstudio.alkion.dev`, Dart package/Linux binary `alkion`, display `Alkion Dev`, endorsement `Alkion, by Animus`. Final application ID, release identity, signing and release remain open. Android OTA permission/provider/native method channel are removed; inherited scheduled/action receivers are disabled for this phase. Notification channel/action/rest-preference keys have separate development identities. OS backup/restore and Android co-install/background/notification behavior are unqualified. No signing configuration was read.
 
+## iOS port, first step
+
+[Issue #24](https://github.com/animusstudio/Alkion/issues/24) is the plan. `app/ios/`
+is the stock Flutter 3.44.0 runner (`flutter create --platforms=ios`), iPhone
+only, with bundle ID `dev.animusstudio.alkion.dev` and display `Alkion Dev`:
+the development identity Dart already selects on every platform but Android.
+Its icons come from the same master through `flutter_launcher_icons.yaml`, and
+the launch screen follows the system background as `AlkionSplash` does.
+
+The POSIX file primitives (directory flush, profile ownership, private
+directory claim and exclusive publish) run on iOS through libSystem
+(`lib/util/posix_libc.dart`). iOS publishes with link(2) as Linux does, flushes
+a directory through open(2) with `O_DIRECTORY` because some Darwin SDKs define
+`dirfd` only as a macro, and passes the variadic `open` mode as a variadic
+argument, which Apple arm64 requires. Darwin `fsync` does not force the drive
+cache (`F_FULLFSYNC`), so iOS durability is not power-loss qualified. iOS
+reports the app container under `/var`, a system link to `/private/var`;
+`iosContainerSupportDirectory` (`lib/main.dart`) starts from the real path of
+that one platform-supplied directory, so the existing link refusals stay as
+they are.
+
+Not ported yet: the ongoing workout and rest notifications (iOS shows none),
+document access for restore, the character body view, the frame-rate hint and
+the Animus connection (unconfigured on iOS). A backup goes to the app's
+Documents folder, which the Files app shows (`UIFileSharingEnabled`); the
+history export uses the share sheet.
+
+`.github/workflows/ios-ci.yml` runs on a GitHub-hosted macOS runner. It builds
+the release app without code signing and keeps it as a 14-day unsigned IPA
+artifact for sideloading (issue #27). On a fresh simulator it runs
+`tool/ios_storage_probe.dart`, a separate entry point that exercises the
+primitives and opens a real profile and store in its own container, then
+launches the app and keeps a screenshot and the log. A simulator pass is not
+device qualification; no signing configuration exists.
+
 ## Commands and actual checks
 
 All Flutter/Dart executions use the preserved FVM pin through `make -C app`. No SDK installation, implicit device, normal app launch or backend is needed for this driver qualification.
